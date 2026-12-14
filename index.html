@@ -517,9 +517,9 @@ function setLocal(rec){if(localURL)URL.revokeObjectURL(localURL);localURL=rec?UR
 const head=f=>fetch(f,{method:"HEAD",cache:"no-store"}).then(r=>r.ok).catch(()=>false);
 function adState(){
   $("adform").hidden=!adhanOK;
-  $("ad-name").textContent=localName?"✓ "+localName+" (محفوظ على الجهاز ده بس)":serverOK?"دلوقتي شغال الأذان الافتراضي":"";
+  $("ad-name").textContent=localName?"✓ "+localName+" (محفوظ على الجهاز ده بس)":serverOK?"الأذان الافتراضي بصوت الشيخ عمر هشام العربي":"";
   $("ad-del").hidden=!localName;
-  $("ad-on").checked=!!db.adhan;
+  $("ad-on").checked=db.adhan!==0;
   $("adst").textContent=!adhanOK?"اختار ملف صوت الأذان من موبايلك عشان يشتغل في وقت الصلاة.":isIOS?"على الآيفون: افتح التطبيق ودوس على الشاشة مرة عشان يقدر يشغّل الأذان. الإشعارات نفسها بتيجي بصوت التنبيه العادي.":"الإشعارات والتطبيق مقفول بتيجي بصوت التنبيه العادي. على أندرويد تقدر تغيّره لصوت أذان من إعدادات الإشعارات.";
 }
 function adhanPlay(id,name){
@@ -535,7 +535,7 @@ $("ad-on").onchange=e=>{db.adhan=e.target.checked?1:0;save()};
 $("ad-test").onclick=()=>{if(!au.paused){adhanStop();return}au.src=src();au.play().then(()=>{$("ad-test").textContent="■ إيقاف"}).catch(()=>{$("adst").textContent="مقدرتش أشغّل الصوت."})};
 document.addEventListener("pointerdown",e=>{if(unlocked||!adhanOK||e.target.closest("#adhc,#adh"))return;unlocked=true;if(au.paused&&!au.getAttribute("src")){au.src=src();au.muted=true;au.play().then(()=>{au.pause();au.muted=false;au.currentTime=0}).catch(()=>{au.muted=false})}},{passive:true});
 function adhanCheck(){
-  if(!db.adhan||!adhanOK)return;
+  if(db.adhan===0||!adhanOK)return;
   const now=Date.now(),t=tFor(today()),k=key(today());
   for(const[id,name]of P){const d=now-t[id];if(d>=0&&d<9e4&&!played[k+id]){played[k+id]=1;adhanPlay(id,name)}}
 }
@@ -544,7 +544,7 @@ $("ad-file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!
   if(f.size>15e6){$("adst").textContent="الملف كبير قوي، اختار ملف أصغر من ١٥ ميجا.";return}
   const rec={name:f.name,blob:f};
   try{await idb("readwrite",st=>st.put(rec,"adhan"))}catch(_){$("adst").textContent="مقدرتش أحفظ الملف على الجهاز، بس هيشتغل لحد ما تقفل التطبيق."}
-  setLocal(rec);if(!db.adhan){db.adhan=1;save();$("ad-on").checked=true}};
+  setLocal(rec);if(db.adhan===0){db.adhan=1;save();$("ad-on").checked=true}};
 $("ad-del").onclick=async()=>{try{await idb("readwrite",st=>st.delete("adhan"))}catch(_){}setLocal(null)};
 Promise.all([head("adhan.mp3"),head("adhan-fajr.mp3"),idb("readonly",st=>st.get("adhan")).catch(()=>null)]).then(([a,f,rec])=>{serverOK=a;fajrOK=f;setLocal(rec||null)});
 setInterval(adhanCheck,15000);

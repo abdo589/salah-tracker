@@ -1,1 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0e4b4a"/><path d="M300 120a140 140 0 1 0 92 246A120 120 0 1 1 300 120z" fill="#d8a23a"/><path d="M196 262l40 40 84-92" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1f33"/><stop offset=".6" stop-color="#0d3a45"/><stop offset="1" stop-color="#0e4b4a"/></linearGradient>
+    <linearGradient id="au" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7dc95"/><stop offset="1" stop-color="#c98f2a"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".55" r=".5"><stop offset="0" stop-color="#f3d58f" stop-opacity=".35"/><stop offset="1" stop-color="#f3d58f" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="290" r="230" fill="url(#glow)"/>
+  <g transform="translate(256 256) scale(.86) translate(-256 -256)">
+  <g fill="none" stroke="#f3d58f" stroke-opacity=".22" stroke-width="6">
+    <rect x="96" y="130" width="320" height="320"/>
+    <rect x="96" y="130" width="320" height="320" transform="rotate(45 256 290)"/>
+  </g>
+  <g fill="#fff" opacity=".8"><circle cx="70" cy="70" r="4"/><circle cx="440" cy="96" r="3"/><circle cx="405" cy="40" r="2.5"/><circle cx="110" cy="140" r="2.5"/></g>
+  <path d="M256 54a40 40 0 1 0 30 66 32 32 0 1 1-30-66z" fill="url(#au)"/>
+  <path d="M150 440V286c0-72 50-118 106-150 56 32 106 78 106 150v154z" fill="url(#au)"/>
+  <path d="M184 440V292c0-52 34-88 72-114 38 26 72 62 72 114v148z" fill="#0b2f3d"/>
+  <path d="M212 318l32 32 60-68" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="120" y="436" width="272" height="20" rx="4" fill="url(#au)"/>
+  </g>
+</svg>

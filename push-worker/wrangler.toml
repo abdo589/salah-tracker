@@ -1,0 +1,12 @@
+name = "salah-push"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "salah-push"
+database_id = "DATABASE_ID"

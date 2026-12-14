@@ -135,6 +135,11 @@ textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,monospace;directi
 .steps .and svg{color:var(--ink)}
 .kb{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 6px;font-weight:600;white-space:nowrap}
 #instBtn{background:var(--gold);color:#1b1405}
+.tg{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.tg span{flex:1;min-width:12em}
+.tg input[type=checkbox]{width:24px;height:24px;accent-color:var(--ok);flex:none;margin:0}
+.tg select{min-height:40px}
+#nst{margin:0 0 6px}
 footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding:0 16px 30px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -221,6 +226,20 @@ footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding
   <ul id="qlist"></ul>
 </section>
 
+<section class="card" id="ntf" aria-label="التنبيهات">
+  <h2>التنبيهات</h2>
+  <p class="note" id="nst" role="status"></p>
+  <div id="nform">
+    <label class="tg"><input type="checkbox" id="n-prayer"><span>تنبيه عند دخول وقت كل صلاة</span></label>
+    <label class="tg"><span>تنبيه قبل الصلاة</span><select id="n-before"><option value="0">لا</option><option value="5">بـ ٥ دقائق</option><option value="10">بـ ١٠ دقائق</option><option value="15">بـ ١٥ دقيقة</option><option value="20">بـ ٢٠ دقيقة</option><option value="30">بـ ٣٠ دقيقة</option></select></label>
+    <label class="tg"><input type="checkbox" id="n-after"><span>«صليت؟» بعد الصلاة بربع ساعة، مع تذكير بالأذكار</span></label>
+    <label class="tg"><input type="checkbox" id="n-morning"><span>أذكار الصباح (بعد الفجر) والمساء (بعد العصر)</span></label>
+    <label class="tg"><input type="checkbox" id="n-dua"><span>دعاء اليوم الساعة</span><select id="n-duaHour"></select></label>
+    <label class="tg"><input type="checkbox" id="n-friday"><span>يوم الجمعة: سورة الكهف والصلاة على النبي ﷺ</span></label>
+    <div class="row"><button class="btn" id="non">فعّل التنبيهات</button><button class="btn alt" id="noff" hidden>إيقاف التنبيهات</button></div>
+  </div>
+</section>
+
 <section class="card">
   <h2>الإعدادات</h2>
   <div class="row" style="margin:0 0 10px"><button class="btn alt" id="instShow">طريقة تثبيت التطبيق على الموبايل</button></div>
@@ -240,6 +259,7 @@ footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding
 </main>
 <footer>«أحب الأعمال إلى الله: الصلاة على وقتها» — متفق عليه</footer>
 
+<script src="config.js"></script>
 <script>
 {
 // [id, name, fard rakaat, sunnah label (rawatib), sunnah rakaat]
@@ -459,7 +479,7 @@ $("copy").onclick=()=>{$("bk").select();copy($("bk").value,$("note"))};
 $("restore").onclick=()=>{try{const s=JSON.parse($("bk").value);if(!s||typeof s.days!=="object")throw 0;db=s;save();render();$("note").textContent="تم الاسترجاع ✓"}catch(e){$("note").textContent="النص ده مش نسخة صحيحة"}};
 $("city").innerHTML=CITIES.map(c=>`<option>${c[0]}</option>`).join("");
 $("city").value=city()[0];
-$("city").onchange=e=>{db.city=e.target.value;save();render()};
+$("city").onchange=e=>{db.city=e.target.value;save();render();if(db.notif&&db.notif.on)pushSync(false)};
 document.addEventListener("keydown",e=>{if(/TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowRight")$("prev").click();if(e.key==="ArrowLeft")$("next").click()});
 let lastDay=+today();
 setInterval(()=>{if(+today()!==lastDay){if(+cur===lastDay)cur=today();lastDay=+today();render()}else header()},30000);
@@ -478,8 +498,59 @@ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;
 $("instBtn").onclick=async()=>{if(!deferred)return;deferred.prompt();const c=await deferred.userChoice.catch(()=>null);deferred=null;$("instBtn").hidden=true;if(c&&c.outcome==="accepted")$("inst").hidden=true};
 window.addEventListener("appinstalled",()=>{$("inst").hidden=true});
 
+// notifications (Web Push via the salah-push worker; its URL comes from config.js written at deploy time)
+const PUSH=String(window.PUSH_URL||"").replace(/\/$/,"");
+const NDEF={prayer:true,before:10,after:true,morning:true,dua:true,duaHour:9,friday:true};
+const NK=["prayer","after","morning","dua","friday"];
+const nst=t=>{$("nst").textContent=t};
+$("n-duaHour").innerHTML=Array.from({length:19},(_,i)=>i+5).map(h=>`<option value="${h}">${num(h>12?h-12:h)} ${h<12?"ص":"م"}</option>`).join("");
+const prefs=()=>({...NDEF,...(db.notif&&db.notif.prefs)});
+function nform(){const p=prefs();for(const k of NK)$("n-"+k).checked=!!p[k];$("n-before").value=p.before;$("n-duaHour").value=p.duaHour;
+  const on=!!(db.notif&&db.notif.on);$("non").textContent=on?"حفظ التعديلات":"فعّل التنبيهات";$("noff").hidden=!on}
+function readForm(){const p={};for(const k of NK)p[k]=$("n-"+k).checked;p.before=+$("n-before").value;p.duaHour=+$("n-duaHour").value;return p}
+const b64u=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(s.length/4)*4,"=")),c=>c.charCodeAt(0));
+const post=(path,body)=>fetch(PUSH+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}).then(r=>r.json());
+async function subscription(create){
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!create)return sub;
+  const {key}=await fetch(PUSH+"/key").then(r=>r.json()),k=b64u(key);
+  const same=x=>{const o=x.options&&x.options.applicationServerKey;if(!o)return true;const u=new Uint8Array(o);return u.length===k.length&&u.every((v,i)=>v===k[i])};
+  if(sub&&!same(sub)){await sub.unsubscribe();sub=null}
+  return sub||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});
+}
+async function pushSync(test){
+  const sub=await subscription(true),c=city();
+  const r=await post("/subscribe",{subscription:sub.toJSON(),city:c[0].split(" - ").pop(),lat:c[1],lng:c[2],prefs:prefs(),test});
+  if(r.error)throw new Error(r.error);
+}
+const pushOK="serviceWorker"in navigator&&"PushManager"in window&&"Notification"in window;
+function nstate(){
+  if(!PUSH){$("nform").hidden=true;return nst("التنبيهات هتشتغل بعد ما السيرفر بتاعها يتفعّل.")}
+  if(isIOS&&!standalone){$("nform").hidden=true;return nst("على الآيفون لازم تثبّت التطبيق على الشاشة الرئيسية الأول (iOS 16.4 أو أحدث)، وبعدها افتحه من الأيقونة وفعّل التنبيهات من هنا.")}
+  if(!pushOK){$("nform").hidden=true;return nst("المتصفح ده مش بيدعم الإشعارات. جرّب Chrome على أندرويد أو التطبيق المتثبّت على الآيفون.")}
+  if(Notification.permission==="denied")return nst("الإشعارات مقفولة للتطبيق ده. افتحها من إعدادات المتصفح أو الموبايل وارجع هنا.");
+  nst(db.notif&&db.notif.on?"التنبيهات شغالة ✓ — تقدر تعدّل اختياراتك وتدوس حفظ.":"اختار التنبيهات اللي تحبها ودوس «فعّل التنبيهات».");
+}
+$("non").onclick=async()=>{
+  const b=$("non");b.disabled=true;
+  try{
+    if(Notification.permission!=="granted"&&await Notification.requestPermission()!=="granted"){nstate();return}
+    const first=!(db.notif&&db.notif.on);
+    db.notif={on:1,prefs:readForm()};
+    nst("لحظة…");await pushSync(first);save();nform();
+    nst(first?"تم ✓ — المفروض يوصلك إشعار تجربة دلوقتي.":"اتحفظت ✓");
+  }catch(e){nst("حصلت مشكلة: "+(e.message||e)+" — جرّب تاني.")}
+  finally{b.disabled=false}
+};
+$("noff").onclick=async()=>{
+  try{const sub=await subscription(false);if(sub){await post("/unsubscribe",{endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}}catch(e){}
+  db.notif={on:0,prefs:readForm()};save();nform();nst("التنبيهات اتقفلت.");
+};
+nform();nstate();
+
 render();
-if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker"in navigator&&isSecureContext&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>
 </body>

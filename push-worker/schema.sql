@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS subs (
+  id TEXT PRIMARY KEY,
+  endpoint TEXT NOT NULL,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  city TEXT,
+  prefs TEXT,
+  created INTEGER
+);
+CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT);

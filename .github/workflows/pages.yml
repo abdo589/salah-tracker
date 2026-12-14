@@ -16,7 +16,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  worker:
+    # Deploys the notifications worker to Cloudflare when the repo has the two secrets; otherwise skips.
+    runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    defaults:
+      run:
+        working-directory: push-worker
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: deploy
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::Cloudflare secrets not set, skipping notifications worker"
+            echo "url=" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          W="npx --yes wrangler@4"
+          id=$($W d1 list --json | jq -r '.[] | select(.name=="salah-push") | (.uuid // .id)')
+          if [ -z "$id" ]; then
+            $W d1 create salah-push
+            id=$($W d1 list --json | jq -r '.[] | select(.name=="salah-push") | (.uuid // .id)')
+          fi
+          sed -i "s/DATABASE_ID/$id/" wrangler.toml
+          $W d1 execute salah-push --remote --file schema.sql
+          out=$($W deploy 2>&1) || { echo "$out"; exit 1; }
+          echo "$out"
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' <<<"$out" | head -1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
   deploy:
+    needs: worker
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -24,7 +60,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - run: mkdir site && cp index.html manifest.json icon.svg icon-*.png sw.js site/
+      - run: |
+          mkdir site && cp index.html manifest.json icon.svg icon-*.png sw.js site/
+          echo "window.PUSH_URL = \"${{ needs.worker.outputs.url }}\";" > site/config.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

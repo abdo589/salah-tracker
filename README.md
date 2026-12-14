@@ -17,6 +17,21 @@
 
 البيانات محفوظة في المتصفح بس (`localStorage`، المفتاح `salah.v1`) — مفيش سيرفر ولا حسابات.
 
+## الإشعارات (تنبيه الصلاة، الأذكار، دعاء اليوم)
+الإشعارات بيبعتها worker صغير على Cloudflare (مجاني) في فولدر `push-worker/`: بيشتغل كل دقيقة، يحسب المواقيت لكل مشترك حسب مدينته، ويبعت Web Push.
+بيتنشر لوحده من GitHub Actions مع الموقع لما تضيف المفتاحين دول في **Settings → Secrets and variables → Actions**:
+
+| Secret | منين |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | dash.cloudflare.com → My Profile → API Tokens → Create Token → قالب **Edit Cloudflare Workers** + صلاحية **Account · D1 · Edit** |
+| `CLOUDFLARE_ACCOUNT_ID` | من صفحة Workers & Pages في الداشبورد (Account ID على اليمين) |
+
+قبلها افتح Workers & Pages مرة واحدة واختار اسم الـ subdomain بتاع `workers.dev`.
+الـ workflow بيعمل قاعدة بيانات D1 اسمها `salah-push` لو مش موجودة، وينشر الـ worker، ويكتب لينكه في `config.js` للموقع.
+مفاتيح VAPID بيعملها الـ worker لوحده أول مرة ويحفظها في D1.
+
+على الآيفون: الإشعارات بتشتغل بس لما التطبيق يكون متثبّت على الشاشة الرئيسية (iOS 16.4+).
+
 ## التثبيت على الموبايل
 افتح https://abdo589.github.io/salah-tracker/
 - **آيفون (Safari):** زرار المشاركة ← «إضافة إلى الشاشة الرئيسية» ← «إضافة».

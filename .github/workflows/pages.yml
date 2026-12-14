@@ -66,5 +66,6 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      - run: sleep 20 # give the artifact API a moment; avoids "No artifacts named github-pages"
       - id: deployment
         uses: actions/deploy-pages@v4

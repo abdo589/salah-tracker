@@ -9,4 +9,4 @@ crons = ["* * * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "salah-push"
-database_id = "DATABASE_ID"
+database_id = "12c1584c-ce6e-4426-933a-222bfb55413c"

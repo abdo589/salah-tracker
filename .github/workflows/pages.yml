@@ -39,13 +39,12 @@ jobs:
             echo "url=" >> "$GITHUB_OUTPUT"; exit 0
           fi
           W="npx --yes wrangler@4"
-          id=$($W d1 list --json | jq -r '.[] | select(.name=="salah-push") | (.uuid // .id)')
-          if [ -z "$id" ]; then
-            $W d1 create salah-push
+          if grep -q DATABASE_ID wrangler.toml; then
             id=$($W d1 list --json | jq -r '.[] | select(.name=="salah-push") | (.uuid // .id)')
+            [ -z "$id" ] && $W d1 create salah-push && id=$($W d1 list --json | jq -r '.[] | select(.name=="salah-push") | (.uuid // .id)')
+            sed -i "s/DATABASE_ID/$id/" wrangler.toml
+            $W d1 execute salah-push --remote --file schema.sql
           fi
-          sed -i "s/DATABASE_ID/$id/" wrangler.toml
-          $W d1 execute salah-push --remote --file schema.sql
           out=$($W deploy 2>&1) || { echo "$out"; exit 1; }
           echo "$out"
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' <<<"$out" | head -1)

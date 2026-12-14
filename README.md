@@ -23,11 +23,11 @@
 
 | Secret | منين |
 |---|---|
-| `CLOUDFLARE_API_TOKEN` | dash.cloudflare.com → My Profile → API Tokens → Create Token → قالب **Edit Cloudflare Workers** + صلاحية **Account · D1 · Edit** |
+| `CLOUDFLARE_API_TOKEN` | dash.cloudflare.com → My Profile → API Tokens → Create Token → قالب **Edit Cloudflare Workers** |
 | `CLOUDFLARE_ACCOUNT_ID` | من صفحة Workers & Pages في الداشبورد (Account ID على اليمين) |
 
 قبلها افتح Workers & Pages مرة واحدة واختار اسم الـ subdomain بتاع `workers.dev`.
-الـ workflow بيعمل قاعدة بيانات D1 اسمها `salah-push` لو مش موجودة، وينشر الـ worker، ويكتب لينكه في `config.js` للموقع.
+قاعدة بيانات D1 `salah-push` متعملة بالفعل ورقمها في `push-worker/wrangler.toml` (الجداول في `schema.sql`). الـ workflow بينشر الـ worker ويكتب لينكه في `config.js` للموقع.
 مفاتيح VAPID بيعملها الـ worker لوحده أول مرة ويحفظها في D1.
 
 على الآيفون: الإشعارات بتشتغل بس لما التطبيق يكون متثبّت على الشاشة الرئيسية (iOS 16.4+).

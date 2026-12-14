@@ -1,6 +1,6 @@
 // salah-push: Cloudflare Worker that sends prayer, adhkar and dua notifications (Web Push).
 // - fetch:  /key (VAPID public key), /subscribe, /unsubscribe
-// - cron:   every minute, works out which reminders are due for each subscriber
+// - cron:   every minute, works out which reminders are due for each subscriber (in their own time zone)
 import { DUA, MORNING, EVENING } from "./content.js";
 
 const PRAYERS = [["fajr", "الفجر"], ["dhuhr", "الظهر"], ["asr", "العصر"], ["maghrib", "المغرب"], ["isha", "العشاء"]];
@@ -28,7 +28,7 @@ export default {
         const keys = s.keys || {};
         if (!keys.p256dh || !keys.auth) return json({ error: "missing keys" }, 400);
         const lat = +b.lat, lng = +b.lng;
-        if (!(lat > 20 && lat < 33 && lng > 24 && lng < 37)) return json({ error: "location outside Egypt" }, 400);
+        if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return json({ error: "bad location" }, 400);
         const prefs = cleanPrefs(b.prefs);
         await env.DB.prepare(
           `INSERT INTO subs (id, endpoint, p256dh, auth, lat, lng, city, prefs, created) VALUES (?,?,?,?,?,?,?,?,?)
@@ -58,9 +58,16 @@ export default {
   },
 };
 
+export const METHODS = { mwl: [18, 17], egypt: [19.5, 17.5], makkah: [18.5, 0, 90], isna: [15, 15], karachi: [18, 18], dubai: [18.2, 18.2], kuwait: [18, 17.5], qatar: [18, 0, 90], singapore: [20, 18], turkey: [18, 17], france: [12, 12], russia: [16, 15], morocco: [19, 17], tehran: [17.7, 14, 0, 4.5], r18: [18, 18] };
+const validTZ = tz => { try { new Intl.DateTimeFormat("en", { timeZone: tz }); return true; } catch { return false; } };
+
 export function cleanPrefs(p = {}) {
   const before = +p.before, hour = +p.duaHour;
+  const tz = typeof p.tz === "string" && p.tz.length < 64 && validTZ(p.tz) ? p.tz : "Africa/Cairo";
   return {
+    tz,
+    method: METHODS[p.method] ? p.method : "egypt",
+    asr: +p.asr === 2 ? 2 : 1,
     prayer: !!p.prayer,
     before: [0, 5, 10, 15, 20, 30].includes(before) ? before : 0,
     after: !!p.after,
@@ -76,14 +83,14 @@ export function cleanPrefs(p = {}) {
 export async function tick(env, t) {
   const { results = [] } = await env.DB.prepare("SELECT * FROM subs").all();
   if (!results.length) return 0;
-  const c = cairo(t);
   const cache = {};
   const jobs = [];
   for (const s of results) {
     let p;
     try { p = cleanPrefs(JSON.parse(s.prefs || "{}")); } catch { continue; }
-    const k = s.lat + "," + s.lng;
-    const tt = cache[k] || (cache[k] = prayerTimes(c.y, c.m, c.d, s.lat, s.lng));
+    const c = cache[p.tz] || (cache[p.tz] = localTime(t, p.tz));
+    const k = [s.lat, s.lng, p.tz, p.method, p.asr].join();
+    const tt = cache[k] || (cache[k] = prayerTimes(c.y, c.m, c.d, s.lat, s.lng, p.method, p.asr));
     for (const msg of due(p, tt, t, c, s.city)) jobs.push(send(env, s, msg).catch(() => 0));
   }
   await Promise.all(jobs);
@@ -120,17 +127,19 @@ export function due(p, tt, t, c, city) {
   return out;
 }
 
-export function cairo(t) {
-  const f = new Intl.DateTimeFormat("en-US", { timeZone: "Africa/Cairo", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", weekday: "short", hourCycle: "h23" });
+export function localTime(t, tz = "Africa/Cairo") {
+  const f = new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", weekday: "short", hourCycle: "h23" });
   const o = {};
   for (const x of f.formatToParts(new Date(t))) o[x.type] = x.value;
   return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute, wd: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(o.weekday) };
 }
 
-// Same calculation as the app: Egyptian General Authority of Survey (Fajr 19.5°, Isha 17.5°, Asr shadow factor 1).
+// Same calculation as the app (index.html): METHODS = [fajr angle, isha angle, isha minutes after maghrib, maghrib angle].
 const R = Math.PI / 180, sin = x => Math.sin(x * R), cos = x => Math.cos(x * R), tan = x => Math.tan(x * R);
-const acos = x => Math.acos(Math.max(-1, Math.min(1, x))) / R, asin = x => Math.asin(x) / R, atan2 = (y, x) => Math.atan2(y, x) / R, fix = (a, b) => ((a % b) + b) % b;
-export function prayerTimes(y, m, d, lat, lng) {
+const asin = x => Math.asin(x) / R, atan2 = (y, x) => Math.atan2(y, x) / R, fix = (a, b) => ((a % b) + b) % b;
+const ramadan = ms => { try { return new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { month: "numeric", timeZone: "UTC" }).format(new Date(ms)) === "9"; } catch { return false; } };
+export function prayerTimes(y, m, d, lat, lng, mid = "egypt", af = 1) {
+  const M = METHODS[mid] || METHODS.mwl;
   const base = Date.UTC(y, m - 1, d);
   const D = base / 864e5 + 2440587.5 + 0.5 - lng / 360 - 2451545;
   const g = fix(357.529 + 0.98560028 * D, 360), q = fix(280.459 + 0.98564736 * D, 360);
@@ -138,9 +147,15 @@ export function prayerTimes(y, m, d, lat, lng) {
   const ra = fix(atan2(cos(e) * sin(L), cos(L)) / 15, 24), dec = asin(sin(e) * sin(L));
   let eq = q / 15 - ra; eq -= 24 * Math.round(eq / 24);
   const noon = 12 - lng / 15 - eq;
-  const T = a => acos((-sin(a) - sin(dec) * sin(lat)) / (cos(dec) * cos(lat))) / 15;
-  const asrA = -Math.atan(1 / (1 + tan(Math.abs(lat - dec)))) / R;
-  const h = { fajr: noon - T(19.5), sunrise: noon - T(0.833), dhuhr: noon + 2 / 60, asr: noon + T(asrA), maghrib: noon + T(0.833) + 1 / 60, isha: noon + T(17.5) };
+  const T = a => { const x = (-sin(a) - sin(dec) * sin(lat)) / (cos(dec) * cos(lat)); return Math.abs(x) > 1 ? NaN : Math.acos(x) / R / 15; };
+  const rise = noon - T(0.833), set = noon + T(0.833), night = 24 - (set - rise);
+  let fajr = noon - T(M[0]); const fp = night * M[0] / 60; if (!(rise - fajr <= fp)) fajr = rise - fp;
+  const mag = M[3] ? noon + T(M[3]) : set + 1 / 60;
+  let isha;
+  if (M[2]) isha = mag + (M[2] + (mid === "makkah" && ramadan(base + 432e5) ? 30 : 0)) / 60;
+  else { isha = noon + T(M[1]); const ip = night * M[1] / 60; if (!(isha - set <= ip)) isha = set + ip; }
+  const asrA = -Math.atan(1 / ((af || 1) + tan(Math.abs(lat - dec)))) / R;
+  const h = { fajr, sunrise: rise, dhuhr: noon + 2 / 60, asr: noon + T(asrA), maghrib: mag, isha };
   const o = {};
   for (const k in h) o[k] = base + Math.round(h[k] * 60) * 6e4;
   return o;

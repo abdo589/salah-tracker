@@ -140,6 +140,13 @@ textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,monospace;directi
 .tg input[type=checkbox]{width:24px;height:24px;accent-color:var(--ok);flex:none;margin:0}
 .tg select{min-height:40px}
 #nst{margin:0 0 6px}
+#adh{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;color:#f6efdc;text-align:center;background:linear-gradient(180deg,#081627,#0f2c45 60%,#174a5c)}
+#adh h2{font-size:clamp(30px,8vw,44px);color:#f3d58f;margin:10px 0 4px}
+#adh h2::before{content:none}
+#adh .lamp{margin:0 auto 16px}
+#adh p{font:400 20px/1.8 Amiri,serif;max-width:30em;margin:14px auto}
+#adh small{display:block;color:#b9cfc9;font-size:14px}
+#adh .btn{background:#f3d58f;color:#1b1405;min-width:160px}
 footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding:0 16px 30px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -240,6 +247,15 @@ footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding
   </div>
 </section>
 
+<section class="card" id="adhc" aria-label="صوت الأذان">
+  <h2>صوت الأذان</h2>
+  <p class="note" id="adst" role="status"></p>
+  <div id="adform">
+    <label class="tg"><input type="checkbox" id="ad-on"><span>شغّل الأذان عند دخول وقت الصلاة (والتطبيق مفتوح)</span></label>
+    <div class="row"><button class="btn alt" id="ad-test">▶ اسمع الأذان</button></div>
+  </div>
+</section>
+
 <section class="card">
   <h2>الإعدادات</h2>
   <div class="row" style="margin:0 0 10px"><button class="btn alt" id="instShow">طريقة تثبيت التطبيق على الموبايل</button></div>
@@ -257,6 +273,15 @@ footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding
   </details>
 </section>
 </main>
+<div id="adh" hidden role="dialog" aria-modal="true" aria-labelledby="adhT">
+  <div>
+    <div class="lamp" aria-hidden="true"></div>
+    <small>حان الآن وقت صلاة</small>
+    <h2 id="adhT"></h2>
+    <p>اللهم ربَّ هذه الدعوة التامة، والصلاة القائمة، آتِ محمدًا الوسيلة والفضيلة، وابعثه مقامًا محمودًا الذي وعدته<small>دعاء بعد الأذان — رواه البخاري</small></p>
+    <button class="btn" id="adh-stop">إيقاف الأذان</button>
+  </div>
+</div>
 <footer>«أحب الأعمال إلى الله: الصلاة على وقتها» — متفق عليه</footer>
 
 <script src="config.js"></script>
@@ -481,6 +506,34 @@ $("city").innerHTML=CITIES.map(c=>`<option>${c[0]}</option>`).join("");
 $("city").value=city()[0];
 $("city").onchange=e=>{db.city=e.target.value;save();render();if(db.notif&&db.notif.on)pushSync(false)};
 document.addEventListener("keydown",e=>{if(/TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowRight")$("prev").click();if(e.key==="ArrowLeft")$("next").click()});
+// adhan: adhan.mp3 (and optional adhan-fajr.mp3) next to index.html; plays while the app is open
+const au=new Audio();au.preload="none";
+let adhanOK=false,fajrOK=false,unlocked=false,played={};
+const head=f=>fetch(f,{method:"HEAD",cache:"no-store"}).then(r=>r.ok).catch(()=>false);
+function adState(){
+  $("adform").hidden=!adhanOK;
+  $("ad-on").checked=!!db.adhan;
+  $("adst").textContent=!adhanOK?"ملف صوت الأذان لسه مش مضاف للتطبيق.":isIOS?"على الآيفون: افتح التطبيق ودوس على الشاشة مرة عشان يقدر يشغّل الأذان. الإشعارات نفسها بتيجي بصوت التنبيه العادي.":"الإشعارات والتطبيق مقفول بتيجي بصوت التنبيه العادي. على أندرويد تقدر تغيّره لصوت أذان من إعدادات الإشعارات.";
+}
+function adhanPlay(id,name){
+  au.src=id==="fajr"&&fajrOK?"adhan-fajr.mp3":"adhan.mp3";au.currentTime=0;
+  $("adhT").textContent=name;$("adh").hidden=false;$("adh-stop").focus();
+  au.play().catch(()=>{$("adhT").textContent=name+" — دوس هنا لتشغيل الأذان";$("adh").onclick=e=>{if(e.target.id!=="adh-stop"){au.play().catch(()=>{});$("adhT").textContent=name;$("adh").onclick=null}}});
+}
+const adhanStop=()=>{au.pause();$("adh").hidden=true;$("ad-test").textContent="▶ اسمع الأذان"};
+au.onended=adhanStop;
+$("adh-stop").onclick=adhanStop;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("adh").hidden)adhanStop()});
+$("ad-on").onchange=e=>{db.adhan=e.target.checked?1:0;save()};
+$("ad-test").onclick=()=>{if(!au.paused){adhanStop();return}au.src="adhan.mp3";au.play().then(()=>{$("ad-test").textContent="■ إيقاف"}).catch(()=>{$("adst").textContent="مقدرتش أشغّل الصوت."})};
+document.addEventListener("pointerdown",()=>{if(unlocked||!adhanOK)return;unlocked=true;if(au.paused&&!au.src){au.src="adhan.mp3";au.muted=true;au.play().then(()=>{au.pause();au.muted=false;au.currentTime=0}).catch(()=>{au.muted=false})}},{passive:true});
+function adhanCheck(){
+  if(!db.adhan||!adhanOK)return;
+  const now=Date.now(),t=tFor(today()),k=key(today());
+  for(const[id,name]of P){const d=now-t[id];if(d>=0&&d<9e4&&!played[k+id]){played[k+id]=1;adhanPlay(id,name)}}
+}
+Promise.all([head("adhan.mp3"),head("adhan-fajr.mp3")]).then(([a,f])=>{adhanOK=a;fajrOK=f;adState()});
+setInterval(adhanCheck,15000);
 let lastDay=+today();
 setInterval(()=>{if(+today()!==lastDay){if(+cur===lastDay)cur=today();lastDay=+today();render()}else header()},30000);
 

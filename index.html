@@ -254,6 +254,7 @@ footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding
     <label class="tg"><input type="checkbox" id="ad-on"><span>شغّل الأذان عند دخول وقت الصلاة (والتطبيق مفتوح)</span></label>
     <div class="row"><button class="btn alt" id="ad-test">▶ اسمع الأذان</button></div>
   </div>
+  <label class="tg"><span>صوت أذان من موبايلك <small id="ad-name" style="display:block;color:var(--mute);font-size:13px"></small></span><input type="file" id="ad-file" accept="audio/*" hidden><button class="btn alt" id="ad-pick" type="button">اختار ملف</button><button class="btn alt" id="ad-del" type="button" hidden>شيله</button></label>
 </section>
 
 <section class="card">
@@ -508,15 +509,21 @@ $("city").onchange=e=>{db.city=e.target.value;save();render();if(db.notif&&db.no
 document.addEventListener("keydown",e=>{if(/TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowRight")$("prev").click();if(e.key==="ArrowLeft")$("next").click()});
 // adhan: adhan.mp3 (and optional adhan-fajr.mp3) next to index.html; plays while the app is open
 const au=new Audio();au.preload="none";
-let adhanOK=false,fajrOK=false,unlocked=false,played={};
+let adhanOK=false,fajrOK=false,serverOK=false,unlocked=false,played={},localURL=null,localName="";
+// a user's own adhan file is kept in IndexedDB on their device only
+const idb=(mode,f)=>new Promise((res,rej)=>{try{const o=indexedDB.open("salah",1);o.onupgradeneeded=()=>o.result.createObjectStore("files");o.onerror=()=>rej(o.error);o.onsuccess=()=>{const t=o.result.transaction("files",mode),q=f(t.objectStore("files"));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}}catch(e){rej(e)}});
+const src=id=>localURL||(id==="fajr"&&fajrOK?"adhan-fajr.mp3":"adhan.mp3");
+function setLocal(rec){if(localURL)URL.revokeObjectURL(localURL);localURL=rec?URL.createObjectURL(rec.blob):null;localName=rec?rec.name:"";adhanOK=!!localURL||serverOK;au.removeAttribute("src");unlocked=false;adState()}
 const head=f=>fetch(f,{method:"HEAD",cache:"no-store"}).then(r=>r.ok).catch(()=>false);
 function adState(){
   $("adform").hidden=!adhanOK;
+  $("ad-name").textContent=localName?"✓ "+localName+" (محفوظ على الجهاز ده بس)":serverOK?"دلوقتي شغال الأذان الافتراضي":"";
+  $("ad-del").hidden=!localName;
   $("ad-on").checked=!!db.adhan;
-  $("adst").textContent=!adhanOK?"ملف صوت الأذان لسه مش مضاف للتطبيق.":isIOS?"على الآيفون: افتح التطبيق ودوس على الشاشة مرة عشان يقدر يشغّل الأذان. الإشعارات نفسها بتيجي بصوت التنبيه العادي.":"الإشعارات والتطبيق مقفول بتيجي بصوت التنبيه العادي. على أندرويد تقدر تغيّره لصوت أذان من إعدادات الإشعارات.";
+  $("adst").textContent=!adhanOK?"اختار ملف صوت الأذان من موبايلك عشان يشتغل في وقت الصلاة.":isIOS?"على الآيفون: افتح التطبيق ودوس على الشاشة مرة عشان يقدر يشغّل الأذان. الإشعارات نفسها بتيجي بصوت التنبيه العادي.":"الإشعارات والتطبيق مقفول بتيجي بصوت التنبيه العادي. على أندرويد تقدر تغيّره لصوت أذان من إعدادات الإشعارات.";
 }
 function adhanPlay(id,name){
-  au.src=id==="fajr"&&fajrOK?"adhan-fajr.mp3":"adhan.mp3";au.currentTime=0;
+  au.src=src(id);au.currentTime=0;
   $("adhT").textContent=name;$("adh").hidden=false;$("adh-stop").focus();
   au.play().catch(()=>{$("adhT").textContent=name+" — دوس هنا لتشغيل الأذان";$("adh").onclick=e=>{if(e.target.id!=="adh-stop"){au.play().catch(()=>{});$("adhT").textContent=name;$("adh").onclick=null}}});
 }
@@ -525,14 +532,21 @@ au.onended=adhanStop;
 $("adh-stop").onclick=adhanStop;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("adh").hidden)adhanStop()});
 $("ad-on").onchange=e=>{db.adhan=e.target.checked?1:0;save()};
-$("ad-test").onclick=()=>{if(!au.paused){adhanStop();return}au.src="adhan.mp3";au.play().then(()=>{$("ad-test").textContent="■ إيقاف"}).catch(()=>{$("adst").textContent="مقدرتش أشغّل الصوت."})};
-document.addEventListener("pointerdown",()=>{if(unlocked||!adhanOK)return;unlocked=true;if(au.paused&&!au.src){au.src="adhan.mp3";au.muted=true;au.play().then(()=>{au.pause();au.muted=false;au.currentTime=0}).catch(()=>{au.muted=false})}},{passive:true});
+$("ad-test").onclick=()=>{if(!au.paused){adhanStop();return}au.src=src();au.play().then(()=>{$("ad-test").textContent="■ إيقاف"}).catch(()=>{$("adst").textContent="مقدرتش أشغّل الصوت."})};
+document.addEventListener("pointerdown",e=>{if(unlocked||!adhanOK||e.target.closest("#adhc,#adh"))return;unlocked=true;if(au.paused&&!au.getAttribute("src")){au.src=src();au.muted=true;au.play().then(()=>{au.pause();au.muted=false;au.currentTime=0}).catch(()=>{au.muted=false})}},{passive:true});
 function adhanCheck(){
   if(!db.adhan||!adhanOK)return;
   const now=Date.now(),t=tFor(today()),k=key(today());
   for(const[id,name]of P){const d=now-t[id];if(d>=0&&d<9e4&&!played[k+id]){played[k+id]=1;adhanPlay(id,name)}}
 }
-Promise.all([head("adhan.mp3"),head("adhan-fajr.mp3")]).then(([a,f])=>{adhanOK=a;fajrOK=f;adState()});
+$("ad-pick").onclick=()=>$("ad-file").click();
+$("ad-file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  if(f.size>15e6){$("adst").textContent="الملف كبير قوي، اختار ملف أصغر من ١٥ ميجا.";return}
+  const rec={name:f.name,blob:f};
+  try{await idb("readwrite",st=>st.put(rec,"adhan"))}catch(_){$("adst").textContent="مقدرتش أحفظ الملف على الجهاز، بس هيشتغل لحد ما تقفل التطبيق."}
+  setLocal(rec);if(!db.adhan){db.adhan=1;save();$("ad-on").checked=true}};
+$("ad-del").onclick=async()=>{try{await idb("readwrite",st=>st.delete("adhan"))}catch(_){}setLocal(null)};
+Promise.all([head("adhan.mp3"),head("adhan-fajr.mp3"),idb("readonly",st=>st.get("adhan")).catch(()=>null)]).then(([a,f,rec])=>{serverOK=a;fajrOK=f;setLocal(rec||null)});
 setInterval(adhanCheck,15000);
 let lastDay=+today();
 setInterval(()=>{if(+today()!==lastDay){if(+cur===lastDay)cur=today();lastDay=+today();render()}else header()},30000);

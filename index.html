@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>حافظ على صلاتك</title>
-<meta name="claude:search" content="متابعة يومية للصلوات الخمس مع مواقيت الصلاة لمدن مصر: تعلّم على كل صلاة صليتها أو فاتتك، والسنن الرواتب والوتر، وأذكار بعد الصلاة بعدّاد، ودعاء جديد كل يوم. A daily Muslim prayer tracker with Egyptian prayer times, sunnah and witr checkboxes, tap counters for post-prayer adhkar, a daily dua, streaks and a 5-week heatmap.">
+<meta name="claude:search" content="تصميم روحاني بسما تتغير مع وقت الصلاة وصورة مسجد. متابعة يومية للصلوات الخمس مع مواقيت الصلاة لمدن مصر: تعلّم على كل صلاة صليتها أو فاتتك، والسنن الرواتب والوتر، وأذكار بعد الصلاة بعدّاد، ودعاء جديد كل يوم. A daily Muslim prayer tracker with Egyptian prayer times, sunnah and witr checkboxes, tap counters for post-prayer adhkar, a daily dua, streaks and a 5-week heatmap.">
 <meta name="theme-color" content="#0e4b4a">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Reem+Kufi:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f6f2ea,#0d1716);--card:light-dark(#fff,#15211f);--ink:light-dark(#14201f,#eef3f1);--mute:light-dark(#5d6b69,#9fb0ad);
@@ -19,14 +19,27 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
 button,select{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-header{background:var(--deep);color:#f3efe4;padding:22px 16px 74px;background-image:radial-gradient(circle at 12% 20%,#ffffff14 0 2px,transparent 3px),radial-gradient(circle at 80% 35%,#ffffff1c 0 1.5px,transparent 2.5px),radial-gradient(circle at 60% 10%,#ffffff12 0 1px,transparent 2px),linear-gradient(170deg,var(--deep),var(--deep2))}
+header{--sky:linear-gradient(180deg,#081627,#0f2c45 60%,#174a5c);position:relative;overflow:hidden;color:#f6efdc;padding:18px 16px 120px;background:var(--sky);transition:background 1s}
+header[data-sky=fajr]{--sky:linear-gradient(180deg,#141a3a,#4a3a6b 55%,#d9936a)}
+header[data-sky=day]{--sky:linear-gradient(180deg,#0b4f63,#1f7c86 60%,#6fb3a8)}
+header[data-sky=asr]{--sky:linear-gradient(180deg,#244a5a,#8a7a4e 60%,#d9a24a)}
+header[data-sky=maghrib]{--sky:linear-gradient(180deg,#1f1a45,#7a2f55 55%,#e2763a)}
+header::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.07'%3E%3Crect x='18' y='18' width='28' height='28'/%3E%3Crect x='18' y='18' width='28' height='28' transform='rotate(45 32 32)'/%3E%3C/g%3E%3C/svg%3E")}
+.stars{position:absolute;inset:0 0 40%;background-image:radial-gradient(circle at 12% 20%,#fff 0 1.2px,transparent 2px),radial-gradient(circle at 78% 30%,#fff 0 1px,transparent 1.8px),radial-gradient(circle at 58% 12%,#fff 0 .8px,transparent 1.5px),radial-gradient(circle at 33% 44%,#fff 0 .8px,transparent 1.5px),radial-gradient(circle at 90% 62%,#fff 0 1px,transparent 1.8px),radial-gradient(circle at 46% 70%,#fff 0 .7px,transparent 1.4px);opacity:.75;transition:opacity 1s}
+header[data-sky=day] .stars,header[data-sky=asr] .stars{opacity:0}
+.orb{position:absolute;top:26px;left:8%;width:54px;height:54px;border-radius:50%;box-shadow:-12px 8px 0 0 #f3d58f;transform:rotate(-20deg);filter:drop-shadow(0 0 12px #f3d58f88)}
+header[data-sky=day] .orb,header[data-sky=asr] .orb{box-shadow:none;background:radial-gradient(circle,#fff6d6 0 40%,#f3d58f 60%,transparent 72%);filter:drop-shadow(0 0 22px #ffe9a8)}
+header[data-sky=asr] .orb{top:52px}
+.mosque{position:absolute;bottom:-1px;left:0;width:100%;height:110px;fill:var(--bg)}
+.wrap,header .top{position:relative}
+.bism{font:400 18px/1 Amiri,serif;text-align:center;margin:0 0 14px;color:#f3d58f}
 .wrap{max-width:720px;margin:0 auto}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
-h1{font:700 clamp(32px,7vw,46px)/1.05 Amiri,serif;margin:0 0 6px}
-.hadith{margin:0;color:#d9e6e2;font-size:15px}
-#nextp{background:#ffffff18;border-radius:14px;padding:8px 14px;text-align:center;font-size:14px;color:#d9e6e2}
-#nextp b{display:block;font-size:20px;color:#fff}
-main{max-width:720px;margin:-56px auto 40px;padding:0 16px;display:grid;gap:16px}
+h1{font:700 clamp(32px,7vw,46px)/1.15 "Reem Kufi",Amiri,serif;margin:0 0 6px;text-shadow:0 2px 18px #0006}
+.hadith{margin:0;color:#efe6cf;font:400 18px/1.6 Amiri,serif}
+#nextp{background:#0003;backdrop-filter:blur(6px);border:1px solid #f3d58f55;border-radius:16px;padding:8px 16px;text-align:center;font-size:14px;color:#efe6cf}
+#nextp b{display:block;font:700 22px/1.3 "Reem Kufi",sans-serif;color:#f3d58f}
+main{max-width:720px;margin:-8px auto 40px;position:relative;padding:0 16px;display:grid;gap:16px}
 .card{background:var(--card);border-radius:20px;padding:18px;box-shadow:0 6px 24px #0000001a}
 .daynav{display:flex;align-items:center;gap:8px}
 .daynav .t{flex:1;text-align:center}
@@ -36,6 +49,8 @@ main{max-width:720px;margin:-56px auto 40px;padding:0 16px;display:grid;gap:16px
 .nav:disabled{opacity:.35;cursor:default}
 #today{font-size:14px;color:var(--link);font-weight:600;min-height:44px;padding:0 10px}
 .sum{display:flex;align-items:center;gap:16px;margin:14px 0 4px}
+.ring.full{box-shadow:0 0 0 4px var(--card),0 0 24px 6px #d8a23a88}
+.ring.full span{color:var(--gold)}
 .ring{--p:0;width:88px;height:88px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--empty) 0)}
 .ring span{width:70px;height:70px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:700;font-size:22px}
 #msg{margin:0;font-size:16px}
@@ -44,20 +59,25 @@ ul{list-style:none;margin:10px 0 0;padding:0}
 li.pr{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
 li.pr.nx .pn b{color:var(--link)}
 .pn{flex:1}
-.pn b{font-size:18px}
+.pn b{font:700 21px/1.3 "Reem Kufi",sans-serif}
 .pn small{display:block;color:var(--mute);font-size:13px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .m{width:52px;height:52px;border-radius:14px;background:var(--empty);font-size:24px;font-weight:700;color:var(--mute);transition:transform .12s;flex:none}
 .m:active{transform:scale(.92)}
-.m.y.on{background:var(--ok);color:#fff}
+.m.y.on{background:var(--ok);color:#fff;box-shadow:0 0 0 3px #1f8a5b33,0 0 18px #d8a23a66}
 .m.n.on{background:var(--bad);color:#fff}
 .c{font-size:13px;padding:4px 11px;border-radius:999px;border:1px solid var(--line);color:var(--mute);min-height:34px}
 .c.on{background:var(--deep);border-color:var(--deep);color:#fff}
 .c.q{border-color:var(--bad);color:var(--bad)}
 .c.q.on{background:var(--gold);border-color:var(--gold);color:#1b1405}
-h2{font-size:19px;margin:0 0 10px}
+h2{font:700 21px/1.3 "Reem Kufi",sans-serif;margin:0 0 10px}
+h2::before{content:"۞ ";color:var(--gold);font-weight:400}
 h2 small{font-size:14px;color:var(--mute);font-weight:400}
-.dua{background:var(--deep);color:#f3efe4;background-image:linear-gradient(170deg,var(--deep),var(--deep2))}
+.dua{color:#f6efdc;text-align:center;padding:56px 22px 24px;border-radius:50% 50% 20px 20px/90px 90px 20px 20px;border:2px solid #d8a23a88;outline:6px solid var(--card);outline-offset:-10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23f3d58f' stroke-opacity='.09'%3E%3Crect x='18' y='18' width='28' height='28'/%3E%3Crect x='18' y='18' width='28' height='28' transform='rotate(45 32 32)'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(180deg,#0a2236,#0e4b4a)}
+.dua .row{justify-content:center}
+.lamp{width:22px;height:30px;margin:-34px auto 10px;border-radius:50% 50% 40% 40%;background:radial-gradient(circle at 50% 60%,#fff3c4,#d8a23a 60%);box-shadow:0 0 26px 8px #f3d58f66}
+@media(prefers-reduced-motion:no-preference){.lamp{animation:glow 3.5s ease-in-out infinite alternate}}
+@keyframes glow{to{box-shadow:0 0 40px 14px #f3d58f99}}
 .dua h2{color:#f3d58f}
 #duat{font:400 clamp(21px,4.6vw,26px)/1.8 Amiri,serif;margin:0}
 #duas{color:#b9cfc9;font-size:14px;margin:6px 0 0}
@@ -96,18 +116,22 @@ textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,monospace;directi
 .btn.alt{background:var(--empty);color:var(--ink)}
 .note{font-size:14px;color:var(--mute);min-height:1.4em;margin:6px 0 0}
 .dua .note{color:#b9cfc9}
-footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 30px}
+footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding:0 16px 30px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header><div class="wrap top">
+<header id="hdr"><div class="stars"></div><div class="orb" aria-hidden="true"></div>
+<p class="bism">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+<div class="wrap top">
 <div>
 <h1>حافظ على صلاتك</h1>
 <p class="hadith">﴿إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا﴾ — النساء ١٠٣</p>
 </div>
 <div id="nextp" aria-live="polite"></div>
-</div></header>
+</div>
+<svg class="mosque" viewBox="0 0 1200 110" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 110V92h250v-8h40V30l9-18 9 18v54h40v-6h40c0-24 18-40 40-46 22 6 40 22 40 46h20V70h22c0-42 40-64 90-70 50 6 90 28 90 70h22v8h20c0-24 18-40 40-46 22 6 40 22 40 46h40v6h40V30l9-18 9 18v54h40v8h250v18z"/><path d="M599-14h2v14h-2zM427 18h2v12h-2zM771 18h2v12h-2z"/></svg>
+</header>
 
 <main>
 <section class="card" aria-label="صلوات اليوم">
@@ -125,6 +149,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 30px}
 </section>
 
 <section class="card dua" aria-label="دعاء اليوم">
+  <div class="lamp" aria-hidden="true"></div>
   <h2>دعاء اليوم</h2>
   <p id="duat"></p>
   <p id="duas"></p>
@@ -287,7 +312,12 @@ function nextPrayer(){
   for(const[id,name]of P)if(t[id]>now)return[id,name,t[id]];
   return["fajr","الفجر",tFor(add(today(),1)).fajr];
 }
+function sky(){
+  const n=new Date(),t=tFor(today());
+  return n<t.fajr||n>=t.isha?"night":n<t.sunrise?"fajr":n<t.asr?"day":n<t.maghrib-12e5?"asr":n<t.isha?"maghrib":"night";
+}
 function header(){
+  $("hdr").dataset.sky=sky();
   const[id,name,at]=nextPrayer(),m=Math.max(0,Math.round((at-new Date())/6e4)),h=Math.floor(m/60);
   $("nextp").innerHTML="";
   $("nextp").append("الصلاة الجاية · "+city()[0].split(" - ").pop());
@@ -305,7 +335,7 @@ function render(){
   $("today").hidden=isT;
   const n=done(k),missed=P.filter(p=>day(k)[p[0]]==="missed").length;
   $("cnt").textContent=num(n)+"/"+num(5);
-  $("ring").style.setProperty("--p",n*20);
+  $("ring").style.setProperty("--p",n*20);$("ring").classList.toggle("full",n===5);
   const m=missed&&n+missed===5&&n<5?["اليوم خلص وفيه صلوات فاتت","ما تزعلش، اقضيها وابدأ بكرة من جديد"]:MSG[n];
   $("msg").innerHTML="";$("msg").append(m[0]);const s=document.createElement("small");s.textContent=m[1];$("msg").append(s);
   const d=day(k);

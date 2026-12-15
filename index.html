@@ -147,11 +147,23 @@ textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,monospace;directi
 #adh p{font:400 20px/1.8 Amiri,serif;max-width:30em;margin:14px auto}
 #adh small{display:block;color:#b9cfc9;font-size:14px}
 #adh .btn{background:#f3d58f;color:#1b1405;min-width:160px}
+body:not([data-tab=home]) [data-tab=home],body:not([data-tab=adhkar]) [data-tab=adhkar],body:not([data-tab=progress]) [data-tab=progress],body:not([data-tab=setup]) [data-tab=setup]{display:none}
+body:not([data-tab=home]) header{padding-bottom:96px}
+body:not([data-tab=home]) :is(.hadith,.bism,h1){display:none}
+body:not([data-tab=home]) header .top{justify-content:center}
+body:not([data-tab=home]) header{padding-top:14px}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.tabbar{position:fixed;bottom:0;inset-inline:0;z-index:40;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px #0000001a;padding-bottom:env(safe-area-inset-bottom)}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 9px;min-height:60px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:600}
+.tabbar svg{width:26px;height:26px}
+.tabbar a[aria-current=page]{color:var(--link)}
+.tabbar a[aria-current=page] svg{filter:drop-shadow(0 0 8px #d8a23a66)}
+.tabbar a:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
 footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding:0 16px 30px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
-<body>
+<body data-tab="home">
 <header id="hdr"><div class="stars"></div><div class="orb" aria-hidden="true"></div>
 <p class="bism">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
 <div class="wrap top">
@@ -165,7 +177,7 @@ footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding
 </header>
 
 <main>
-<section class="card" aria-label="صلوات اليوم">
+<section data-tab="home" class="card" aria-label="صلوات اليوم">
   <div class="daynav">
     <button class="nav" id="prev" aria-label="اليوم السابق">›</button>
     <div class="t"><b id="dname"></b><small id="hijri"></small></div>
@@ -179,7 +191,7 @@ footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding
   <ul id="list"></ul>
 </section>
 
-<section class="card inst" id="inst" aria-label="ثبّت التطبيق" hidden>
+<section data-tab="home" class="card inst" id="inst" aria-label="ثبّت التطبيق" hidden>
   <div class="hd"><img src="icon-180.png" alt="أيقونة التطبيق"><div><h2>ثبّت التطبيق على موبايلك</h2><p>يبقى ليه أيقونة على الشاشة الرئيسية ويفتح زي أي تطبيق، حتى من غير نت.</p></div></div>
   <div class="tabs" role="tablist"><button data-os="ios" role="tab">آيفون</button><button data-os="and" role="tab">أندرويد</button></div>
   <ol class="steps" id="st-ios">
@@ -197,7 +209,7 @@ footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding
   <div class="row"><button class="btn" id="instBtn" hidden>ثبّت بضغطة واحدة</button><button class="btn alt" id="instHide">مش دلوقتي</button></div>
 </section>
 
-<section class="card dua" aria-label="دعاء اليوم">
+<section data-tab="adhkar" class="card dua" aria-label="دعاء اليوم">
   <div class="lamp" aria-hidden="true"></div>
   <h2>دعاء اليوم</h2>
   <p id="duat"></p>
@@ -206,14 +218,14 @@ footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding
   <p class="note" id="duanote" role="status"></p>
 </section>
 
-<section class="card" id="azkcard" aria-label="أذكار بعد الصلاة">
+<section data-tab="adhkar" class="card" id="azkcard" aria-label="أذكار بعد الصلاة">
   <h2>أذكار بعد الصلاة <small id="azkh"></small></h2>
   <div class="tabs" id="tabs" role="tablist"></div>
   <ul id="azk"></ul>
   <div class="row"><button class="btn alt" id="azr">ابدأ من الأول</button></div>
 </section>
 
-<section class="card" aria-label="إحصائيات">
+<section data-tab="progress" class="card" aria-label="إحصائيات">
   <h2>مستمر بإذن الله</h2>
   <div class="stats">
     <div class="fire"><b id="streak">0</b><small>أيام كاملة متتالية</small></div>
@@ -222,18 +234,18 @@ footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding
   </div>
 </section>
 
-<section class="card" aria-label="آخر ٥ أسابيع">
+<section data-tab="progress" class="card" aria-label="آخر ٥ أسابيع">
   <h2>آخر ٥ أسابيع</h2>
   <div class="grid" id="grid"></div>
   <div class="key">أقل <i style="background:var(--empty)"></i><i style="background:#cfe6da"></i><i style="background:#9fd0b6"></i><i style="background:#5fb48a"></i><i style="background:#2e9a69"></i><i style="background:var(--ok)"></i> ٥ صلوات · اضغط على أي يوم تعدّله · أطول سلسلة: <b id="best">0</b></div>
 </section>
 
-<section class="card" aria-label="القضاء">
+<section data-tab="progress" class="card" aria-label="القضاء">
   <h2>صلوات عليك قضاؤها</h2>
   <ul id="qlist"></ul>
 </section>
 
-<section class="card" id="ntf" aria-label="التنبيهات">
+<section data-tab="setup" class="card" id="ntf" aria-label="التنبيهات">
   <h2>التنبيهات</h2>
   <p class="note" id="nst" role="status"></p>
   <div id="nform">
@@ -247,7 +259,7 @@ footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding
   </div>
 </section>
 
-<section class="card" id="adhc" aria-label="صوت الأذان">
+<section data-tab="setup" class="card" id="adhc" aria-label="صوت الأذان">
   <h2>صوت الأذان</h2>
   <p class="note" id="adst" role="status"></p>
   <div id="adform">
@@ -257,7 +269,7 @@ footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding
   <label class="tg"><span>صوت أذان من موبايلك <small id="ad-name" style="display:block;color:var(--mute);font-size:13px"></small></span><input type="file" id="ad-file" accept="audio/*" hidden><button class="btn alt" id="ad-pick" type="button">اختار ملف</button><button class="btn alt" id="ad-del" type="button" hidden>شيله</button></label>
 </section>
 
-<section class="card">
+<section data-tab="setup" class="card">
   <h2>الإعدادات</h2>
   <div class="row" style="margin:0 0 10px"><button class="btn alt" id="instShow">طريقة تثبيت التطبيق على الموبايل</button></div>
   <label class="f">البلد<select id="country"></select></label>
@@ -287,6 +299,12 @@ footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding
     <button class="btn" id="adh-stop">إيقاف الأذان</button>
   </div>
 </div>
+<nav class="tabbar" aria-label="الأقسام">
+  <a href="#home" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V12c0-3.5 3-6 7-8.5 4 2.5 7 5 7 8.5v9z"/><path d="M9.5 21v-5a2.5 2.5 0 0 1 5 0v5M12 3.5V1.8"/></svg>الصلاة</a>
+  <a href="#adhkar" data-go="adhkar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="4" r="1.6"/><circle cx="17.7" cy="6.3" r="1.6"/><circle cx="20" cy="12" r="1.6"/><circle cx="17.7" cy="17.7" r="1.6"/><circle cx="6.3" cy="6.3" r="1.6"/><circle cx="4" cy="12" r="1.6"/><circle cx="6.3" cy="17.7" r="1.6"/><path d="M12 19.5v2.5"/><circle cx="12" cy="18" r="1.6"/></svg>الأذكار</a>
+  <a href="#progress" data-go="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>تقدّمي</a>
+  <a href="#setup" data-go="setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات</a>
+</nav>
 <footer>«أحب الأعمال إلى الله: الصلاة على وقتها» — متفق عليه</footer>
 
 <script src="config.js"></script>
@@ -509,13 +527,13 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   if(b.dataset.v){set(key(cur),b.dataset.id,b.dataset.v);if(b.dataset.v==="done"&&day(key(cur))[b.dataset.id]==="done"){azTab=b.dataset.id;azCnt=[];azkar()}return}
   if(b.dataset.t)return edit(b.dataset.qk||key(cur),d=>{d[b.dataset.t]?delete d[b.dataset.t]:d[b.dataset.t]=1});
-  if(b.dataset.az){azTab=b.dataset.az;azCnt=[];azkar();$("azkcard").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});return}
+  if(b.dataset.az){azTab=b.dataset.az;azCnt=[];azkar();go("adhkar");$("azkcard").scrollIntoView();return}
   if(b.dataset.tab){azTab=b.dataset.tab;azCnt=[];return azkar()}
   if(b.dataset.c){const i=+b.dataset.c;if(azCnt[i]>0)azCnt[i]--;
     try{navigator.vibrate&&navigator.vibrate(azCnt[i]?8:40)}catch(_){}
     if(azCnt.every(x=>!x)){const k=key(cur),d=day(k);if(d[azTab]!=="missed"&&!d[azTab+"_a"])return edit(k,d=>{d[azTab+"_a"]=1})}
     return azkar()}
-  if(b.dataset.d){cur=parse(b.dataset.d);azTab=null;return render()}
+  if(b.dataset.d){cur=parse(b.dataset.d);azTab=null;render();return go("home")}
 });
 $("azr").onclick=()=>{azCnt=[];edit(key(cur),d=>{delete d[azTab+"_a"]})};
 $("prev").onclick=()=>{cur=add(cur,-1);azTab=null;render()};
@@ -549,7 +567,7 @@ $("geo").onclick=()=>{
     ()=>{$("locnote").textContent="مقدرتش أحدد موقعك. اسمح للتطبيق باستخدام الموقع، أو اختار مدينتك من القايمة."},{timeout:15000,maximumAge:36e5});
 };
 locUI();
-document.addEventListener("keydown",e=>{if(/TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowRight")$("prev").click();if(e.key==="ArrowLeft")$("next").click()});
+document.addEventListener("keydown",e=>{if(/TEXTAREA|SELECT|INPUT/.test(e.target.tagName)||document.body.dataset.tab!=="home")return;if(e.key==="ArrowRight")$("prev").click();if(e.key==="ArrowLeft")$("next").click()});
 // adhan: adhan.mp3 (and optional adhan-fajr.mp3) next to index.html; plays while the app is open
 const au=new Audio();au.preload="none";
 let adhanOK=false,fajrOK=false,serverOK=false,unlocked=false,played={},localURL=null,localName="";
@@ -603,7 +621,7 @@ for(const b of document.querySelectorAll("[data-os]"))b.onclick=()=>osTab(b.data
 osTab(isIOS?"ios":"and");
 $("inst").hidden=standalone||!!db.hideInstall;
 $("instHide").onclick=()=>{db.hideInstall=1;save();$("inst").hidden=true};
-$("instShow").onclick=()=>{$("inst").hidden=false;$("inst").scrollIntoView({behavior:"smooth"})};
+$("instShow").onclick=()=>{$("inst").hidden=false;go("home");$("inst").scrollIntoView()};
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("instBtn").hidden=false});
 $("instBtn").onclick=async()=>{if(!deferred)return;deferred.prompt();const c=await deferred.userChoice.catch(()=>null);deferred=null;$("instBtn").hidden=true;if(c&&c.outcome==="accepted")$("inst").hidden=true};
 window.addEventListener("appinstalled",()=>{$("inst").hidden=true});
@@ -658,6 +676,17 @@ $("noff").onclick=async()=>{
   db.notif={on:0,prefs:readForm()};save();nform();nst("التنبيهات اتقفلت.");
 };
 nform();nstate();
+
+// tabs (routed on a plain #name)
+const TABS=["home","adhkar","progress","setup"];
+function show(){
+  const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):"home";
+  document.body.dataset.tab=t;
+  for(const a of document.querySelectorAll("[data-go]"))a.dataset.go===t?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current");
+}
+function go(t){if(location.hash.slice(1)!==t){if(t==="home"&&!location.hash)return show();location.hash=t}else show()}
+window.addEventListener("hashchange",()=>{show();window.scrollTo(0,0)});
+show();
 
 render();
 if("serviceWorker"in navigator&&isSecureContext&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});

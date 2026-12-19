@@ -159,6 +159,22 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .tabbar a[aria-current=page]{color:var(--link)}
 .tabbar a[aria-current=page] svg{filter:drop-shadow(0 0 8px #d8a23a66)}
 .tabbar a:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.qb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:480px){.qb{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}}
+.qw{position:relative;width:220px;height:220px}
+#qdial{position:absolute;inset:0;transition:transform .15s linear}
+#qdial svg{width:100%;height:100%}
+.qk{position:absolute;left:50%;top:50%;width:0;height:0}
+.qk div{position:absolute;left:-17px;top:-104px;width:34px;height:34px}
+.qk i{position:absolute;left:-1.5px;top:-70px;width:3px;height:66px;background:linear-gradient(var(--gold),transparent);border-radius:2px}
+.needle{position:absolute;left:50%;top:-8px;margin-left:-9px;width:0;height:0;border:9px solid transparent;border-bottom:16px solid var(--bad)}
+.qw.ok #qdial svg circle.rim{stroke:var(--gold);stroke-width:5}
+.qw.ok{filter:drop-shadow(0 0 16px #d8a23a99)}
+#qdeg{font:700 34px/1.1 "Reem Kufi",sans-serif;margin:0}
+#qtxt{margin:4px 0 0;color:var(--mute)}
+#qhint{margin:8px 0 0;font-weight:700;min-height:1.5em}
+.qw.ok~div #qhint{color:var(--ok)}
+@media(prefers-reduced-motion:reduce){#qdial{transition:none}}
 footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding:0 16px 30px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -189,6 +205,27 @@ footer{text-align:center;color:var(--mute);font:400 18px/1.6 Amiri,serif;padding
     <p id="msg"></p>
   </div>
   <ul id="list"></ul>
+</section>
+
+<section data-tab="home" class="card" id="qibla" aria-label="اتجاه القبلة">
+  <h2>اتجاه القبلة</h2>
+  <div class="qb">
+    <div class="qw" id="qw">
+      <div class="needle" aria-hidden="true"></div>
+      <div id="qdial">
+        <svg viewBox="0 0 220 220" aria-hidden="true"><circle class="rim" cx="110" cy="110" r="104" fill="var(--empty)" stroke="var(--line)" stroke-width="3"/><g id="qticks"></g>
+          <g font-family="Reem Kufi,sans-serif" font-size="17" font-weight="700" text-anchor="middle" fill="var(--ink)"><text x="110" y="40" fill="var(--bad)">ش</text><text x="186" y="116">ق</text><text x="110" y="192">ج</text><text x="34" y="116">غ</text></g>
+          <circle cx="110" cy="110" r="5" fill="var(--ink)"/></svg>
+        <div class="qk" id="qk"><i></i><div><svg viewBox="0 0 34 34"><rect x="3" y="5" width="28" height="26" rx="3" fill="#111"/><rect x="3" y="11" width="28" height="4" fill="#d8a23a"/><rect x="14" y="20" width="6" height="11" fill="#d8a23a" opacity=".8"/></svg></div></div>
+      </div>
+    </div>
+    <div>
+      <p id="qdeg"></p>
+      <p id="qtxt"></p>
+      <p id="qhint" role="status"></p>
+      <div class="row"><button class="btn" id="qbtn">شغّل البوصلة</button></div>
+    </div>
+  </div>
 </section>
 
 <section data-tab="home" class="card inst" id="inst" aria-label="ثبّت التطبيق" hidden>
@@ -578,7 +615,7 @@ function locUI(){
   $("method").value=db.method||"";$("asr").value=db.asr||"";
   $("locnote").textContent="التوقيت المحلي: "+L.tz+" · المواقيت محسوبة فلكيًا، وممكن تفرق دقيقة أو اتنين عن التقويم الرسمي في بلدك.";
 }
-const locChanged=()=>{save();locUI();render();if(db.notif&&db.notif.on)pushSync(false).catch(()=>{})};
+const locChanged=()=>{save();locUI();render();qDraw();if(db.notif&&db.notif.on)pushSync(false).catch(()=>{})};
 $("country").onchange=e=>{const i=+e.target.value;if(i<0)return;db.city=CITIES.find(c=>c[4]===i)[0];locChanged()};
 $("city").onchange=e=>{if(db.city==="__geo")return;db.city=e.target.value;locChanged()};
 $("method").onchange=e=>{if(e.target.value)db.method=e.target.value;else delete db.method;locChanged()};
@@ -699,6 +736,44 @@ $("noff").onclick=async()=>{
   db.notif={on:0,prefs:readForm()};save();nform();nst("التنبيهات اتقفلت.");
 };
 nform();nstate();
+
+// qibla
+const KAABA=[21.4225,39.8262];
+const qBearing=(lat,lng)=>{const a=lat*R,b=KAABA[0]*R,d=(KAABA[1]-lng)*R;return fix(Math.atan2(Math.sin(d)*Math.cos(b),Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(d))/R,360)};
+const qDist=(lat,lng)=>{const a=lat*R,b=KAABA[0]*R,dl=(KAABA[1]-lng)*R,h=Math.sin((b-a)/2)**2+Math.cos(a)*Math.cos(b)*Math.sin(dl/2)**2;return 6371*2*Math.asin(Math.sqrt(h))};
+$("qticks").innerHTML=Array.from({length:72},(_,i)=>{const a=i*5*R,l=i%18===0?14:i%6===0?9:5,x1=110+96*Math.sin(a),y1=110-96*Math.cos(a),x2=110+(96-l)*Math.sin(a),y2=110-(96-l)*Math.cos(a);return`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--mute)" stroke-width="${i%6?1:2}"/>`}).join("");
+let heading=null,qOk=false;
+function qDraw(){
+  const L=loc(),b=qBearing(L.lat,L.lng),km=qDist(L.lat,L.lng);
+  $("qk").style.transform=`rotate(${b}deg)`;
+  $("qdeg").textContent=num(Math.round(b))+"°";
+  $("qtxt").textContent=km<1?"إنت في الحرم 🤍":`من الشمال باتجاه عقارب الساعة · ${num(Math.round(km))} كم من مكة · ${loc().name.split(" - ").pop()}`;
+  if(heading==null){$("qdial").style.transform="";$("qw").classList.remove("ok");$("qhint").textContent="وجّه أعلى الموبايل للشمال، والقبلة في اتجاه الكعبة.";return}
+  $("qdial").style.transform=`rotate(${-heading}deg)`;
+  const d=fix(b-heading+180,360)-180,ok=Math.abs(d)<4;
+  $("qw").classList.toggle("ok",ok);
+  $("qhint").textContent=ok?"✓ إنت متجه للقبلة":`لفّ ${d>0?"يمين":"شمال"} ${num(Math.round(Math.abs(d)))}°`;
+  if(ok&&!qOk)try{navigator.vibrate&&navigator.vibrate(60)}catch(_){}
+  qOk=ok;
+}
+function onOri(e){
+  let h=null;
+  if(typeof e.webkitCompassHeading==="number"&&!isNaN(e.webkitCompassHeading))h=e.webkitCompassHeading;
+  else if(e.alpha!=null&&(e.absolute||e.type==="deviceorientationabsolute"))h=360-e.alpha;
+  if(h==null)return;
+  h=fix(h+((screen.orientation&&screen.orientation.angle)||0),360);
+  heading=heading==null?h:fix(heading+(fix(h-heading+180,360)-180)*.35,360); // smooth, shortest way round
+  qDraw();
+}
+$("qbtn").onclick=async()=>{
+  try{
+    if(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"&&await DeviceOrientationEvent.requestPermission()==="denied")throw 0;
+    window.addEventListener("ondeviceorientationabsolute"in window?"deviceorientationabsolute":"deviceorientation",onOri);
+    $("qbtn").hidden=true;$("qhint").textContent="حط الموبايل مفرود، وبعيد عن الحديد والمغناطيس…";
+    setTimeout(()=>{if(heading==null){$("qbtn").hidden=false;$("qhint").textContent="الجهاز ده مفيهوش بوصلة. وجّه أعلى الموبايل للشمال، والقبلة في اتجاه الكعبة."}},3000);
+  }catch(_){$("qhint").textContent="محتاج إذن استخدام حساس الاتجاه عشان البوصلة تشتغل."}
+};
+qDraw();
 
 // tabs (routed on a plain #name)
 const TABS=["home","adhkar","progress","setup"];

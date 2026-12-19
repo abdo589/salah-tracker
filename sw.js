@@ -1,4 +1,4 @@
-const C = "salah-v10";
+const C = "salah-v11";
 const FILES = ["./", "index.html", "manifest.json", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "adhan.mp3"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
@@ -18,7 +18,8 @@ self.addEventListener("push", e => {
 self.addEventListener("notificationclick", e => {
   e.notification.close();
   e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(ws => {
-    for (const w of ws) if ("focus" in w) return w.focus();
+    const url = (e.notification.data && e.notification.data.url) || "./";
+    for (const w of ws) if ("focus" in w) { if (url !== "./" && "navigate" in w) w.navigate(url).catch(() => {}); return w.focus(); }
     return clients.openWindow((e.notification.data && e.notification.data.url) || "./");
   }));
 });

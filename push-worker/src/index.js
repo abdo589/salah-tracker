@@ -107,15 +107,15 @@ export function due(p, tt, t, c, city) {
   for (const [id, name] of PRAYERS) {
     if (p.prayer && at(tt[id])) out.push({ title: `حان الآن وقت صلاة ${name}`, body: `حيّ على الصلاة 🤍${city ? " · " + city : ""}`, tag: "pr-" + id });
     if (p.before && at(tt[id] - p.before * 6e4)) out.push({ title: `باقي ${arNum(p.before)} ${p.before <= 10 ? "دقائق" : "دقيقة"} على ${name}`, body: "استعد للصلاة واتوضأ 🤍", tag: "pre-" + id });
-    if (p.after && at(tt[id] + 15 * 6e4)) out.push({ title: `صليت ${name}؟`, body: "علّم عليها في التطبيق، وما تنساش أذكار بعد الصلاة", tag: "aft-" + id });
+    if (p.after && at(tt[id] + 15 * 6e4)) out.push({ title: `صليت ${name}؟`, body: "علّم عليها في التطبيق، وما تنساش أذكار بعد الصلاة", tag: "aft-" + id, url: "./#adhkar" });
   }
   if (p.morning && at(tt.fajr + 30 * 6e4)) {
     const [txt, src] = MORNING[day % MORNING.length];
-    out.push({ title: "أذكار الصباح ☀️", body: `${txt}\n— ${src}`, tag: "morning" });
+    out.push({ title: "أذكار الصباح ☀️", body: `${txt}\n— ${src}`, tag: "morning", url: "./#adhkar" });
   }
   if (p.morning && at(tt.asr + 30 * 6e4)) {
     const [txt, src] = EVENING[day % EVENING.length];
-    out.push({ title: "أذكار المساء 🌙", body: `${txt}\n— ${src}`, tag: "evening" });
+    out.push({ title: "أذكار المساء 🌙", body: `${txt}\n— ${src}`, tag: "evening", url: "./#adhkar" });
   }
   if (p.dua && c.h === p.duaHour && c.mi === 0) {
     const [txt, src] = DUA[day % DUA.length];
